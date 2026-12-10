@@ -77,7 +77,7 @@ def latest_run():
         lambda: _client().table("outreach_items").select("handle, status, draft").eq("run_id", run["id"]).execute()
     ).data
     run["status"] = {i["handle"]: i["status"] for i in items if i["status"] != "queue"}
-    run["drafts"] = {i["handle"]: i["draft"] for i in items if i["draft"]}
+    run["drafts"] = {i["handle"]: i["draft"] for i in items}
     return run
 
 
