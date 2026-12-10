@@ -64,5 +64,5 @@ English version of `src/cached_results.json`.
 
 ## Language
 
-The whole product is in English. `SYSTEM_PROMPT` and the error messages in the backend still use Chinese and need
-to change before live scoring is turned on.
+The Streamlit UI, shared demo results, default profile, live-analysis prompt, and backend error messages use English.
+The earlier React prototype is not the submission frontend and has not been edited in this pass.
