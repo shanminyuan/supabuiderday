@@ -1,12 +1,14 @@
 [theme]
 base = "light"
-primaryColor = "#1D1D1F"
-backgroundColor = "#FFFFFF"
-secondaryBackgroundColor = "#F5F5F7"
-textColor = "#1D1D1F"
-borderColor = "#D2D2D7"
+primaryColor = "#16181D"
+backgroundColor = "#FAFAFB"
+secondaryBackgroundColor = "#F2F4F7"
+textColor = "#16181D"
+borderColor = "#E3E6EB"
 baseRadius = "14px"
-font = "-apple-system, BlinkMacSystemFont, 'SF Pro Display', Inter, 'Segoe UI', sans-serif"
+font = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400..700&display=swap"
+headingFont = "Newsreader:https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400..600&display=swap"
+codeFont = "JetBrains Mono:https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400..600&display=swap"
 
 [server]
 enableStaticServing = true

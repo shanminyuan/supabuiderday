@@ -1,8 +1,10 @@
 from html import escape
+from urllib.parse import quote
 
 import streamlit as st
 
 from dm_box import dm_box
+from landing import CSS as STORY_CSS, story_html
 from orbit_intro import orbit_intro
 from queue_client import BACKEND_URL, BackendError, build_queue, fetch_queue, load
 
@@ -10,16 +12,18 @@ st.set_page_config(page_title="Orbit", page_icon=":material/orbit:", layout="wid
 
 CSS = """
 <style>
+.stApp { background: radial-gradient(60% 55% at 18% 8%, rgba(184,205,232,.55), transparent 70%), radial-gradient(45% 40% at 88% 4%, rgba(214,224,240,.5), transparent 70%), #FAFAFB; }
 .block-container { max-width: 1180px; padding-top: 2.5rem; }
-.brand { font-size: 34px; font-weight: 700; letter-spacing: -.035em; line-height: 1.1; }
-.sub { color: #6E6E73; font-size: 16px; margin-top: 4px; }
+.brand { font-family: Newsreader, Georgia, serif; font-size: 40px; font-weight: 400; letter-spacing: -.025em; line-height: 1.1; }
+.sub { color: #6B7280; font-size: 16px; margin-top: 4px; }
 .stButton button { border-radius: 999px; min-height: 44px; }
 .stButton button[kind="primary"], .stButton button[kind="primary"] * { color: #FFF; font-weight: 650; }
-.stButton button[kind="primary"]:is(:hover, :focus, :active) { background: #3A3A3C; border-color: #3A3A3C; }
+.stButton button[kind="primary"]:is(:hover, :focus, :active) { background: #2E323B; border-color: #2E323B; }
 .people { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; }
-.person { position: relative; aspect-ratio: 4 / 5; border-radius: 18px; overflow: hidden; line-height: 1.25; }
-.person img { width: 100%; height: 100%; object-fit: cover; display: block; filter: grayscale(1); transition: filter .4s; }
-.person:hover img { filter: none; }
+.person { position: relative; aspect-ratio: 4 / 5; border-radius: 18px; overflow: hidden; line-height: 1.25;
+  box-shadow: 0 10px 24px rgba(30,40,60,.12), 0 0 0 1px rgba(20,30,50,.06); }
+.person img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .4s; }
+.person:hover img { transform: scale(1.04); }
 .person::after { content: ""; position: absolute; inset: 0; border-radius: inherit;
   background: linear-gradient(transparent 45%, rgba(0,0,0,.72)); }
 .person div { position: absolute; z-index: 1; color: #FFF; left: 12px; right: 6px; bottom: 11px; }
@@ -29,24 +33,32 @@ CSS = """
 .head { display: flex; gap: 20px; align-items: flex-start; }
 .head img { width: 104px; height: 130px; object-fit: cover; border-radius: 16px; flex: none; }
 .who { flex: 1; min-width: 0; }
-.name { font-size: 24px; font-weight: 700; letter-spacing: -.02em; line-height: 1.2; }
-.handle { color: #6E6E73; font-weight: 400; font-size: 16px; letter-spacing: 0; overflow-wrap: anywhere; }
+.name { font-family: Newsreader, Georgia, serif; font-size: 28px; font-weight: 400; letter-spacing: -.02em; line-height: 1.2; }
+.handle { color: #6B7280; font-weight: 400; font-size: 16px; letter-spacing: 0; overflow-wrap: anywhere; }
 .role { font-weight: 600; font-size: 15px; margin-top: 4px; }
-.bio { color: #424245; margin-top: 4px; line-height: 1.45; }
+.bio { color: #4B5563; margin-top: 4px; line-height: 1.45; }
 .rank { text-align: right; }
-.score { font-size: 60px; font-weight: 700; line-height: .95; letter-spacing: -.045em; font-variant-numeric: tabular-nums; }
+.score { font-family: Newsreader, Georgia, serif; font-size: 68px; font-weight: 400; line-height: .9; letter-spacing: -.035em; font-variant-numeric: tabular-nums; }
 .tag { display: inline-block; white-space: nowrap; font-size: 14px; font-weight: 600; margin-top: 8px;
   padding: 3px 11px; border-radius: 999px; }
-.talk-now { background: #1D1D1F; color: #FFF; }
-.nurture { box-shadow: inset 0 0 0 1px #86868B; color: #1D1D1F; }
-.skip { background: #E8E8ED; color: #424245; }
+.talk-now { background: #16181D; color: #FFF; }
+a.tag { text-decoration: none; cursor: pointer; transition: transform .15s, box-shadow .15s; }
+a.tag:hover { transform: translateY(-1px); box-shadow: 0 6px 14px rgba(30,40,60,.18); }
+a.tag:focus-visible { outline: 2px solid #5B8DEF; outline-offset: 2px; }
+a.talk-now, a.talk-now:hover { color: #FFF; }
+a.nurture, a.nurture:hover { color: #374151; }
+a.skip, a.skip:hover { color: #6B7280; }
+.nurture { background: #FFF; box-shadow: inset 0 0 0 1px #D1D5DB; color: #374151; }
+.skip { background: #EEF0F3; color: #6B7280; }
 .swap { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 20px 0 18px; }
-.swap > div { padding: 14px 16px; border-radius: 14px; background: #FFF; line-height: 1.45; }
-.swap .give { background: #1D1D1F; color: #FFF; }
+.swap > div { padding: 14px 16px; border-radius: 14px; background: #FFF; line-height: 1.45;
+  box-shadow: 0 0 0 1px #E8EBF0; }
+.swap .give { background: #EAF1FC; box-shadow: 0 0 0 1px #D3E1F7; }
 .swap b, .why b { display: block; font-size: 14px; margin-bottom: 3px; }
 .why { margin-bottom: 4px; line-height: 1.5; }
-.st-key-top_card { background: #F5F5F7; border-radius: 22px; padding: 22px; }
-[data-testid="stExpander"] details { background: #FFF; }
+.st-key-top_card { background: #FFF; border-radius: 22px; padding: 22px;
+  box-shadow: 0 18px 44px rgba(30,40,60,.10), 0 0 0 1px rgba(20,30,50,.06); }
+[data-testid="stExpander"] details { background: #FFF; box-shadow: 0 2px 8px rgba(30,40,60,.04); }
 @media (max-width: 640px) {
   .people { grid-template-columns: repeat(2, 1fr); }
   .swap { grid-template-columns: 1fr; }
@@ -54,13 +66,6 @@ CSS = """
   .who { flex-basis: 55%; }
   .rank { text-align: left; }
 }
-</style>
-"""
-INTRO_CSS = """
-<style>
-.stApp { overflow: hidden; }
-[data-testid="stHeader"] { display: none; }
-.block-container { max-width: none; padding: 0; }
 </style>
 """
 VIEWS = {"queue": "To contact", "later": "Later", "sent": "Sent", "skipped": "Skipped"}
@@ -79,6 +84,18 @@ sample_profile = load("my_profile")
 
 def start():
     state.started = True
+    state.to_top = True
+
+
+# Entering the product from the bottom of the story page would otherwise keep the old scroll position.
+scroll_top = st.components.v2.component(
+    "orbit_scroll_top",
+    html="<span></span>",
+    js="""export default function ({ parentElement }) {
+  for (let el = parentElement; el; el = el.parentElement || el.getRootNode().host) if (el.scrollTop) el.scrollTop = 0;
+  window.scrollTo(0, 0);
+}""",
+)
 
 
 def generate(profile):
@@ -119,9 +136,27 @@ def restore(handle):
     state.status.pop(handle, None)
 
 
-def person_html(p):
+def contact_link(p, draft):
+    """Where the tag button goes: the X profile when we have one, otherwise an email draft holding the DM.
+    Demo data uses example.com addresses, which never reach anyone."""
+    if p.get("x_url", "").startswith("https://"):
+        return p["x_url"], f"Open {p['name']} on X", True
+    if p.get("email"):
+        query = f"subject={quote('Quick hello')}&body={quote(draft)}"
+        return f"mailto:{p['email']}?{query}", f"Email {p['name']} with this DM", False
+    return None, "", False
+
+
+def person_html(p, draft):
     e = {k: escape(v) for k, v in p.items() if isinstance(v, str)}
     tag_class = p["priority_tag"].lower().replace(" ", "-")
+    href, hint, new_tab = contact_link(p, draft)
+    if href:
+        target = ' target="_blank" rel="noopener"' if new_tab else ""
+        tag = (f'<a class="tag {tag_class}" href="{escape(href)}"{target} title="{escape(hint)}">'
+               f'{e["priority_tag"]} <span aria-hidden="true">\u2197</span></a>')
+    else:
+        tag = f'<span class="tag {tag_class}">{e["priority_tag"]}</span>'
     return f"""
     <div class="head">
       <img src="{escape(image_url(p))}" alt="">
@@ -132,7 +167,7 @@ def person_html(p):
       </div>
       <div class="rank">
         <div class="score" title="Match score out of 100">{p["match_score"]}</div>
-        <span class="tag {tag_class}">{e["priority_tag"]}</span>
+        {tag}
       </div>
     </div>
     <div class="swap">
@@ -145,7 +180,7 @@ def person_html(p):
 
 def person_body(p, view):
     handle = p["handle"]
-    st.html(person_html(p))
+    st.html(person_html(p, state.drafts.get(handle, p["first_dm"])))
     with st.popover("Last 3 posts", type="tertiary"):
         for post in p["posts"]:
             st.text(post)
@@ -163,19 +198,25 @@ def person_body(p, view):
 
 
 if not state.started:
-    st.html(INTRO_CSS)
+    st.html(STORY_CSS)
     people = [{"name": f["name"], "location": f.get("location", ""), "image": image_url(f)} for f in followers]
     orbit_intro(key="intro", data={"people": people}, on_start_change=start)
+    st.html(story_html(build_queue(load("cached_results"), followers)))
+    st.button(f"Rank my {len(followers)} followers", key="cta", type="primary", on_click=start)
+    st.html('<div class="lp-foot">Demo with fictional accounts and simulated scores. No sign-in needed.</div>')
     st.stop()
+
+if state.pop("to_top", False):
+    scroll_top(key=f"top_{state.run}")
 
 st.html(CSS)
 left, right = st.columns([1, 2.1], gap="large")
 
 with left:
     st.html('<div class="brand">Orbit</div><div class="sub">Find the followers worth talking to</div>')
-    identity = st.text_area("Who I am", sample_profile["identity"], height=110)
-    goals = st.text_area("What I want", sample_profile["goals"], height=110)
-    offers = st.text_area("What I can offer", sample_profile["offers"], height=110)
+    identity = st.text_area("Who I am", sample_profile["identity"], height=122)
+    goals = st.text_area("What I want", sample_profile["goals"], height=122)
+    offers = st.text_area("What I can offer", sample_profile["offers"], height=122)
     clicked = st.button(f"Rank {len(followers)} followers", type="primary", width="stretch")
     if not BACKEND_URL:
         st.caption("Demo: fictional accounts, simulated scores")

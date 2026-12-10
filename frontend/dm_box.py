@@ -16,24 +16,24 @@ HTML = """
 """
 
 CSS = """
-.box { font-family: var(--st-font); color: #1D1D1F; }
+.box { font-family: var(--st-font); color: #16181D; }
 .top { display: flex; justify-content: space-between; font-size: 14px; margin-bottom: 8px; }
 label { font-weight: 600; }
-#count { color: #6E6E73; font-variant-numeric: tabular-nums; }
+#count { color: #6B7280; font-variant-numeric: tabular-nums; }
 #count.over { color: #C62828; font-weight: 600; }
 textarea { box-sizing: border-box; width: 100%; resize: vertical; padding: 14px 16px;
   font: inherit; font-size: 16px; line-height: 1.5; color: inherit; background: #FFF;
-  border: 1px solid #D2D2D7; border-radius: 14px; }
+  border: 1px solid #E3E6EB; border-radius: 14px; }
 .row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
 button { font: inherit; font-size: 15px; font-weight: 600; min-height: 44px; padding: 0 20px;
-  color: inherit; background: #E8E8ED; border: 0; border-radius: 999px; cursor: pointer; }
-button:hover { background: #DCDCE1; }
-button.primary { background: #1D1D1F; color: #FFF; padding: 0 32px; }
-button.primary:hover { background: #3A3A3C; }
-button.quiet { margin-left: auto; background: none; color: #6E6E73; }
-button.quiet:hover { color: #1D1D1F; }
+  color: inherit; background: #FFF; border: 0; box-shadow: 0 0 0 1px #E3E6EB; border-radius: 999px; cursor: pointer; }
+button:hover { background: #F2F4F7; }
+button.primary { background: #16181D; color: #FFF; padding: 0 32px; box-shadow: none; }
+button.primary:hover { background: #2E323B; }
+button.quiet { margin-left: auto; background: none; box-shadow: none; color: #6B7280; }
+button.quiet:hover { color: #16181D; }
 button:disabled { opacity: .4; cursor: not-allowed; }
-:is(button, textarea):focus-visible { outline: 2px solid #1D1D1F; outline-offset: 2px; }
+:is(button, textarea):focus-visible { outline: 2px solid #5B8DEF; outline-offset: 2px; }
 #note { font-size: 14px; color: #C62828; }
 #note:not(:empty) { margin-top: 8px; }
 """
