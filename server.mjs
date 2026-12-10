@@ -1,6 +1,6 @@
 import { createServer } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
-import { resolve, extname } from 'node:path';
+import { resolve, extname, relative, isAbsolute } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { handleApi } from './api.mjs';
 
@@ -11,7 +11,8 @@ export const createAppServer = () => createServer(async (req, res) => {
     if (await handleApi(req,res)) return;
     const path = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
     let file = resolve(root, `.${path}`);
-    if (!file.startsWith(`${root}/`) && file !== root) { res.writeHead(403).end(); return; }
+    const relativePath = relative(root,file);
+    if (relativePath.startsWith('..') || isAbsolute(relativePath)) { res.writeHead(403).end(); return; }
     try { if (!(await stat(file)).isFile()) file = resolve(root, 'index.html'); }
     catch { file = resolve(root, 'index.html'); }
     const content = await readFile(file);
