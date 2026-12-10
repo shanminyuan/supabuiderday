@@ -238,16 +238,6 @@ def person_body(p, view):
         st.button("Move back to queue", key=f"back_{handle}", on_click=restore, args=(handle,))
 
 
-if not state.started:
-    st.html(STORY_CSS)
-    people = [{"name": f["name"], "location": f.get("location", ""), "image": image_url(f)} for f in followers]
-    orbit_intro(key="intro", data={"people": people}, on_start_change=start)
-    st.html(story_html(build_queue(load("cached_results"), followers)))
-    st.button(f"Rank my {len(followers)} followers", key="cta", type="primary", on_click=start)
-    st.html('<div class="lp-foot">Fictional accounts and simulated scores. Sign in to save your queue.</div>')
-    st.stop()
-
-
 def auth_screen():
     st.html(CSS)
     _, mid, _ = st.columns([1, 1.3, 1])
@@ -291,6 +281,17 @@ def auth_screen():
 if not state.user:
     auth_screen()
     st.stop()
+
+
+if not state.started:
+    st.html(STORY_CSS)
+    people = [{"name": f["name"], "location": f.get("location", ""), "image": image_url(f)} for f in followers]
+    orbit_intro(key="intro", data={"people": people}, on_start_change=start)
+    st.html(story_html(build_queue(load("cached_results"), followers)))
+    st.button(f"Rank my {len(followers)} followers", key="cta", type="primary", on_click=start)
+    st.html('<div class="lp-foot">Fictional accounts and simulated scores. Sign in to save your queue.</div>')
+    st.stop()
+
 
 if state.pop("to_top", False):
     scroll_top(key=f"top_{state.run}")
