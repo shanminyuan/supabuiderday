@@ -65,7 +65,7 @@ Every result follows the requested schema:
 
 ### `GET /api/config`
 
-Returns `{openaiConfigured, anthropicConfigured}` booleans, never secrets. Optionally run the server with `OPENAI_API_KEY` or `ANTHROPIC_API_KEY`. The server doesn't log request bodies, provider responses or keys. Keys entered in the UI should never enter local/session storage. Profile and follower data are sent to the chosen provider only when the user clicks Generate.
+Returns `{openaiConfigured, anthropicConfigured}` booleans, never secrets. Optionally run the server with `OPENAI_API_KEY` or `ANTHROPIC_API_KEY`; `npm start` also reads an optional `.env` file. Server-side keys are for trusted local use or a deployment behind access control, not a public unauthenticated endpoint. The server doesn't log request bodies, provider responses or keys. Keys entered in the UI should never enter local/session storage. Profile and follower data are sent to the chosen provider only when the user clicks Generate.
 
 ## Queue semantics
 
