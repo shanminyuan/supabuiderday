@@ -3,7 +3,7 @@ from html import escape
 import streamlit as st
 
 from dm_box import dm_box
-from queue_client import BackendError, build_queue, fetch_queue, load
+from queue_client import BACKEND_URL, BackendError, build_queue, fetch_queue, load
 
 st.set_page_config(page_title="Orbit", page_icon=":material/orbit:", layout="wide")
 
@@ -57,11 +57,10 @@ followers = load("mock_profiles")
 sample_profile = load("my_profile")
 
 
-def generate(profile, use_saved):
+def generate(profile):
     notice = None
-    if use_saved:
+    if not BACKEND_URL:
         queue = build_queue(load("cached_results"), followers)
-        notice = "当前显示的是缓存结果，按示例 profile 生成。"
     else:
         try:
             queue = fetch_queue(profile, followers)
@@ -139,15 +138,16 @@ with left:
     identity = st.text_area("我是谁", sample_profile["identity"], height=110)
     goals = st.text_area("我想要什么", sample_profile["goals"], height=110)
     offers = st.text_area("我能提供什么", sample_profile["offers"], height=110)
-    use_saved = st.toggle("使用缓存结果", help="不调用后端，现场断网时用。")
     clicked = st.button(f"给 {len(followers)} 个 follower 排序", type="primary", width="stretch")
+    if not BACKEND_URL:
+        st.caption("Demo：账号为虚构，评分为模拟数据")
 
 with right:
     if clicked:
         profile = {"identity": identity.strip(), "goals": goals.strip(), "offers": offers.strip()}
         if all(profile.values()):
             with st.spinner(f"正在阅读 {len(followers)} 个人的简介和帖子"):
-                generate(profile, use_saved)
+                generate(profile)
         else:
             st.error("请先填完左边三项。")
 

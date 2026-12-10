@@ -6,8 +6,8 @@ from pathlib import Path
 import requests
 
 DATA = Path(__file__).parent / "data"
-BACKEND_URL = os.environ.get("BACKEND_URL", "http://localhost:3000").rstrip("/")
-PROVIDER = os.environ.get("LLM_PROVIDER", "openai")  # or "anthropic"
+# Without BACKEND_URL the app runs as a demo with simulated scores and makes no network call.
+BACKEND_URL = os.environ.get("BACKEND_URL", "").rstrip("/")
 TAGS = ("Talk now", "Nurture", "Skip")
 TEXT_FIELDS = ("i_can_offer", "they_can_offer", "reason", "first_dm")
 
@@ -47,11 +47,25 @@ def build_queue(payload, followers):
     return sorted(queue.values(), key=lambda p: -p["match_score"])
 
 
+def pick_provider():
+    """LLM_PROVIDER wins. Otherwise use whichever key the backend has, preferring OpenAI."""
+    if os.environ.get("LLM_PROVIDER"):
+        return os.environ["LLM_PROVIDER"]
+    try:
+        config = requests.get(f"{BACKEND_URL}/api/config", timeout=3).json()
+        if config.get("anthropicConfigured") and not config.get("openaiConfigured"):
+            return "anthropic"
+    except (requests.RequestException, ValueError, AttributeError):
+        pass
+    return "openai"
+
+
 def fetch_queue(my_profile, followers):
+    provider = pick_provider()
     try:
         res = requests.post(
             f"{BACKEND_URL}/api/analyze",
-            json={"profile": my_profile, "followers": followers, "provider": PROVIDER},
+            json={"profile": my_profile, "followers": followers, "provider": provider},
             timeout=(3, 120),
         )
     except requests.Timeout:

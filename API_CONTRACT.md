@@ -20,8 +20,9 @@ pip install -r requirements.txt
 streamlit run app.py
 ```
 
-The frontend reads two optional variables: `BACKEND_URL` (default `http://localhost:3000`) and
-`LLM_PROVIDER` (`openai` by default, or `anthropic`).
+By default the frontend is a demo: it shows simulated scores and never calls the backend. For live scoring,
+set `BACKEND_URL=http://localhost:3000` before starting it. It also reads an optional `LLM_PROVIDER` (`openai` or `anthropic`). Without it, the frontend asks `GET /api/config` which key is set
+and prefers OpenAI.
 
 ## POST /api/analyze
 
