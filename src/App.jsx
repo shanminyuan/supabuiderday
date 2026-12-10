@@ -78,7 +78,9 @@ export default function App() {
     setResults(demoResults);setMode('demo');setAnalysisProfile({...defaultProfile});setStatuses({});setDrafts({});setView('queue');setPriority('All');setSearch('');setLastAction(null);closeModal();notify('已载入 20 人的预置演示，未调用 AI API。');
   };
   const generateLive=async(e)=>{
-    e.preventDefault();setBusy(true);setError('');
+    e.preventDefault();
+    if((Object.keys(drafts).length||Object.keys(statuses).length) && !window.confirm('重新分析成功后将重置队列操作与编辑过的 DM 草稿。是否继续？')) return;
+    setBusy(true);setError('');
     try {
       const response=await fetch('/api/analyze',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({profile,followers,provider,apiKey,model}),signal:AbortSignal.timeout(120_000)});
       const data=await response.json();if(!response.ok)throw new Error(data.error||'分析失败');
