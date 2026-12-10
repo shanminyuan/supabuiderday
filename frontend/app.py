@@ -278,23 +278,25 @@ def auth_screen():
         st.rerun()
 
 
-if not state.user:
-    auth_screen()
-    st.stop()
-
-
 if not state.started:
     st.html(STORY_CSS)
     people = [{"name": f["name"], "location": f.get("location", ""), "image": image_url(f)} for f in followers]
     orbit_intro(key="intro", data={"people": people}, on_start_change=start)
     st.html(story_html(build_queue(load("cached_results"), followers)))
-    st.button(f"Rank my {len(followers)} followers", key="cta", type="primary", on_click=start)
+    st.button("Sign in", key="cta", type="primary", on_click=start)
     st.html('<div class="lp-foot">Fictional accounts and simulated scores. Sign in to save your queue.</div>')
     st.stop()
 
-
 if state.pop("to_top", False):
     scroll_top(key=f"top_{state.run}")
+
+if not state.user:
+    auth_screen()
+    st.stop()
+
+
+
+
 
 st.html(CSS)
 left, right = st.columns([1, 2.1], gap="large")

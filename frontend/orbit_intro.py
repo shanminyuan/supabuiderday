@@ -10,7 +10,7 @@ HTML = """
         <ellipse cx="24" cy="24" rx="20" ry="5.5" transform="rotate(-24 24 24)" stroke="#16181D" stroke-width="2.2"/>
       </svg><span>Orbit</span></button>
   <div class="links"><button data-go="problem">Problem</button><button data-go="how">How it works</button><button data-go="result">Result</button></div>
-  <button id="navtry">Try the demo</button>
+  <button id="navtry">Sign in</button>
 </nav>
 <section id="intro">
   <div id="stage" aria-hidden="true">
@@ -22,7 +22,7 @@ HTML = """
     <h1>Who should you talk to first?</h1>
     <p>Orbit ranks your followers by what you can do for each other.</p>
     <div class="chips"><span>Match score</span><span>Value exchange</span><span>Grounded reasons</span><span>First DM</span></div>
-    <div class="cta"><button id="start">Try the demo</button><button id="more" data-go="problem">Hear the story ↓</button></div>
+    <div class="cta"><button id="start">Sign in</button><button id="more" data-go="problem">Hear the story ↓</button></div>
   </div>
   <button id="skip">Skip intro</button>
 </section>
