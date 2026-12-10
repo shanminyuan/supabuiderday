@@ -59,7 +59,8 @@ Any other status returns `{"error": "readable message"}`. The frontend shows tha
 
 ## Sample data
 
-`frontend/data/mock_profiles.json` is a copy of `src/mock_profiles.json`. `frontend/data/cached_results.json` is the
+`frontend/data/mock_profiles.json` is `src/mock_profiles.json` plus two contact fields the frontend uses:
+`email` (demo addresses on example.com) and `x_url` (empty for the fictional accounts). `frontend/data/cached_results.json` is the
 English version of `src/cached_results.json`.
 
 ## Language
