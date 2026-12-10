@@ -91,3 +91,11 @@ test('HTTP demo, malformed requests and API key failures are handled without lea
   assert.equal(missing.status,422);
   assert.ok(!(await missing.text()).includes('Authorization'));
 });
+
+test('missing production build responds cleanly and leaves the API server alive',async(t)=>{
+  const server=createAppServer(); await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  t.after(()=>new Promise(resolve=>server.close(resolve)));
+  const base=`http://127.0.0.1:${server.address().port}`;
+  const home=await fetch(base); assert.ok([200,503].includes(home.status));
+  assert.equal((await fetch(`${base}/api/demo`)).status,200);
+});

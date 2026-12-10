@@ -14,9 +14,13 @@ export const createAppServer = () => createServer(async (req, res) => {
     if (!file.startsWith(`${root}/`) && file !== root) { res.writeHead(403).end(); return; }
     try { if (!(await stat(file)).isFile()) file = resolve(root, 'index.html'); }
     catch { file = resolve(root, 'index.html'); }
+    const content = await readFile(file);
     res.writeHead(200, { 'Content-Type': types[extname(file)] || 'application/octet-stream', 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-cache' });
-    res.end(await readFile(file));
-  } catch { res.writeHead(400).end('Bad request'); }
+    res.end(content);
+  } catch (error) {
+    res.writeHead(error.code==='ENOENT' ? 503 : 400,{'Content-Type':'text/plain; charset=utf-8'});
+    res.end(error.code==='ENOENT' ? 'Frontend not built yet. Run npm run build first. API endpoints are available at /api/demo and /api/analyze.' : 'Bad request');
+  }
 });
 
 if (process.argv[1] && import.meta.url===pathToFileURL(resolve(process.argv[1])).href) {
