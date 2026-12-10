@@ -1,0 +1,62 @@
+# Orbit: frontend and backend contract
+
+The UI is the Streamlit app in `frontend/`. The backend is the Node server (`server.mjs`, `api.mjs`,
+`src/lib/analysis.js`). Please do not build a second UI, and tell the other side before changing this API.
+
+## Run
+
+Backend, on port 3000. Needs Node 22+ and `OPENAI_API_KEY` or `ANTHROPIC_API_KEY` in the environment.
+Never commit a key: this repository is public.
+
+```bash
+node server.mjs
+```
+
+Frontend, on port 8501:
+
+```bash
+cd frontend
+pip install -r requirements.txt
+streamlit run app.py
+```
+
+The frontend reads two optional variables: `BACKEND_URL` (default `http://localhost:3000`) and
+`LLM_PROVIDER` (`openai` by default, or `anthropic`).
+
+## POST /api/analyze
+
+Request, with 1 to 20 followers and exactly 3 posts each:
+
+```json
+{
+  "provider": "openai",
+  "profile": {"identity": "who I am", "goals": "what I want", "offers": "what I can give"},
+  "followers": [{"handle": "@xxx", "name": "...", "bio": "...", "posts": ["...", "...", "..."]}]
+}
+```
+
+Response `200`, with one result per follower:
+
+```json
+{
+  "results": [
+    {
+      "handle": "@xxx",
+      "match_score": 87,
+      "i_can_offer": "...",
+      "they_can_offer": "...",
+      "reason": "quotes a post or the bio",
+      "first_dm": "280 characters or fewer",
+      "priority_tag": "Talk now | Nurture | Skip"
+    }
+  ]
+}
+```
+
+Any other status returns `{"error": "readable message"}`. The frontend shows that message and falls back to
+`frontend/data/cached_results.json`. It waits up to 120 seconds.
+
+## Sample data
+
+`frontend/data/mock_profiles.json` and `frontend/data/cached_results.json` are copies of the files in `src/`.
+Change both copies together.

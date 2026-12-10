@@ -1,0 +1,15 @@
+[theme]
+base = "light"
+primaryColor = "#0B6B5D"
+backgroundColor = "#F4F6F8"
+secondaryBackgroundColor = "#FFFFFF"
+textColor = "#16202C"
+borderColor = "#D5DCE3"
+baseRadius = "8px"
+font = "Figtree:https://fonts.googleapis.com/css2?family=Figtree:wght@400..700&display=swap"
+
+[client]
+toolbarMode = "minimal"
+
+[browser]
+gatherUsageStats = false
