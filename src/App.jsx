@@ -19,9 +19,10 @@ function Modal({title,subtitle,onClose,children,wide=false}) {
     const key=e=>{
       if(e.key==='Escape') onClose();
       if(e.key==='Tab') {
-        const nodes=[...ref.current.querySelectorAll('button,input,textarea,select,a[href]')].filter(n=>!n.disabled);
+        const nodes=[...ref.current.querySelectorAll('button,input,textarea,select,a[href],summary,[tabindex]')].filter(n=>!n.disabled&&n.tabIndex>=0&&n.getClientRects().length>0&&getComputedStyle(n).visibility!=='hidden');
         if(!nodes.length) return;
-        if(e.shiftKey && document.activeElement===nodes[0]) {e.preventDefault();nodes.at(-1).focus();}
+        if(!nodes.includes(document.activeElement)) {e.preventDefault();(e.shiftKey?nodes.at(-1):nodes[0]).focus();}
+        else if(e.shiftKey && document.activeElement===nodes[0]) {e.preventDefault();nodes.at(-1).focus();}
         else if(!e.shiftKey && document.activeElement===nodes.at(-1)) {e.preventDefault();nodes[0].focus();}
       }
     };
