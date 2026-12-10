@@ -59,5 +59,10 @@ Any other status returns `{"error": "readable message"}`. The frontend shows tha
 
 ## Sample data
 
-`frontend/data/mock_profiles.json` and `frontend/data/cached_results.json` are copies of the files in `src/`.
-Change both copies together.
+`frontend/data/mock_profiles.json` is a copy of `src/mock_profiles.json`. `frontend/data/cached_results.json` is the
+English version of `src/cached_results.json`.
+
+## Language
+
+The whole product is in English. `SYSTEM_PROMPT` and the error messages in the backend still use Chinese and need
+to change before live scoring is turned on.

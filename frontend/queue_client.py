@@ -24,7 +24,7 @@ def build_queue(payload, followers):
     """Check results against the contract, add name/bio/posts, sort by score."""
     results = payload.get("results") if isinstance(payload, dict) else payload
     if not isinstance(results, list):
-        raise BackendError("返回内容里没有 results 列表")
+        raise BackendError("the response has no results list")
     people = {f["handle"]: f for f in followers}
     queue = {}
     for r in results:
@@ -43,7 +43,7 @@ def build_queue(payload, followers):
         if valid:
             queue[handle] = {**people[handle], **r, "match_score": round(score)}
     if not queue:
-        raise BackendError("没有一条结果符合约定的格式")
+        raise BackendError("no result matched the expected format")
     return sorted(queue.values(), key=lambda p: -p["match_score"])
 
 
@@ -69,14 +69,14 @@ def fetch_queue(my_profile, followers):
             timeout=(3, 120),
         )
     except requests.Timeout:
-        raise BackendError("后端响应超时") from None
+        raise BackendError("the backend took too long to answer") from None
     except requests.RequestException:
-        raise BackendError(f"连不上后端 {BACKEND_URL}") from None
+        raise BackendError(f"could not reach the backend at {BACKEND_URL}") from None
     try:
         body = res.json()
     except ValueError:
-        raise BackendError(f"后端返回 {res.status_code}，内容不是 JSON") from None
+        raise BackendError(f"the backend returned {res.status_code} without JSON") from None
     if res.status_code != 200:
         detail = body.get("error") if isinstance(body, dict) else None
-        raise BackendError(f"后端返回 {res.status_code}，{detail or '没有说明原因'}")
+        raise BackendError(f"the backend returned {res.status_code}: {detail or 'no reason given'}")
     return build_queue(body, followers)
