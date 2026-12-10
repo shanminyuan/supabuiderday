@@ -1,3 +1,4 @@
 streamlit==1.68.0
 requests
 watchdog
+supabase>=2.33,<3

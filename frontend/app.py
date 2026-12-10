@@ -3,6 +3,7 @@ from urllib.parse import quote
 
 import streamlit as st
 
+import store
 from dm_box import dm_box
 from landing import CSS as STORY_CSS, story_html
 from orbit_intro import orbit_intro
@@ -77,6 +78,9 @@ state.setdefault("drafts", {})
 state.setdefault("notice", None)
 state.setdefault("run", 0)
 state.setdefault("started", False)
+state.setdefault("user", None)
+state.setdefault("run_id", None)
+state.setdefault("profile", None)
 
 followers = load("mock_profiles")
 sample_profile = load("my_profile")
@@ -111,10 +115,45 @@ def generate(profile):
         except BackendError as err:
             queue = build_queue(load("cached_results"), followers)
             notice = f"Live scoring failed: {str(err).rstrip('.')}. Showing simulated scores for the sample profile."
-    state.queue, state.notice = queue, notice
+    try:
+        state.run_id = store.create_run(state.user["id"], profile, queue)
+    except store.StoreError as err:
+        state.run_id = None
+        notice = " ".join(filter(None, [notice, f"Could not save this queue to Supabase: {err}"]))
+    state.queue, state.notice, state.profile = queue, notice, profile
     state.status, state.drafts = {}, {}
     state.view = "queue"
     state.run += 1
+
+
+def save(handle):
+    if not state.run_id:
+        return
+    try:
+        store.save_item(state.user["id"], state.run_id, handle, state.status.get(handle, "queue"), state.drafts.get(handle, ""))
+    except store.StoreError as err:
+        st.toast(f"Not saved: {err}", icon=":material/cloud_off:")
+
+
+def resume():
+    """Load the signed-in user's latest saved queue, if they have one."""
+    try:
+        run = store.latest_run()
+    except store.StoreError as err:
+        state.notice = f"Could not load your saved queue: {err}"
+        return
+    if run:
+        state.queue, state.run_id, state.profile = run["results"], run["id"], run["profile"]
+        state.status, state.drafts = run["status"], run["drafts"]
+        state.view = "queue"
+        state.run += 1
+
+
+def sign_out():
+    store.sign_out()
+    for key in ("user", "queue", "run_id", "profile", "notice"):
+        state[key] = None
+    state.status, state.drafts = {}, {}
 
 
 def on_action(handle, key):
@@ -123,6 +162,7 @@ def on_action(handle, key):
         return
     state.drafts[handle] = action["draft"]
     state.status[handle] = action["type"]
+    save(handle)
     if action["type"] == "sent":
         st.toast(f"DM copied. Paste it to {handle} on X.", icon=":material/content_copy:")
 
@@ -134,6 +174,7 @@ def image_url(person):
 
 def restore(handle):
     state.status.pop(handle, None)
+    save(handle)
 
 
 def contact_link(p, draft):
@@ -203,7 +244,52 @@ if not state.started:
     orbit_intro(key="intro", data={"people": people}, on_start_change=start)
     st.html(story_html(build_queue(load("cached_results"), followers)))
     st.button(f"Rank my {len(followers)} followers", key="cta", type="primary", on_click=start)
-    st.html('<div class="lp-foot">Demo with fictional accounts and simulated scores. No sign-in needed.</div>')
+    st.html('<div class="lp-foot">Fictional accounts and simulated scores. Sign in to save your queue.</div>')
+    st.stop()
+
+
+def auth_screen():
+    st.html(CSS)
+    _, mid, _ = st.columns([1, 1.3, 1])
+    with mid:
+        st.html('<div class="brand">Orbit</div><div class="sub">Sign in to save your queue and pick up where you left off</div>')
+        if not store.configured():
+            st.error("Sign-in is not configured. Set SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY, then restart the app.")
+            return
+        mode = st.segmented_control(
+            "Account", ["Sign in", "Create account"], default="Sign in", key="auth_mode",
+            required=True, label_visibility="collapsed",
+        )
+        with st.form("auth"):
+            email = st.text_input("Email", autocomplete="email")
+            password = st.text_input(
+                "Password", type="password",
+                autocomplete="current-password" if mode == "Sign in" else "new-password",
+            )
+            submitted = st.form_submit_button(mode, type="primary", width="stretch")
+        if not submitted:
+            return
+        if not email.strip() or not password:
+            st.error("Enter your email and password.")
+            return
+        try:
+            if mode == "Sign in":
+                user = store.sign_in(email.strip(), password)
+            else:
+                user = store.sign_up(email.strip(), password)
+                if user is None:
+                    st.success("Check your inbox to confirm your email, then sign in.")
+                    return
+        except store.StoreError as err:
+            st.error(str(err))
+            return
+        state.user = user
+        resume()
+        st.rerun()
+
+
+if not state.user:
+    auth_screen()
     st.stop()
 
 if state.pop("to_top", False):
@@ -214,12 +300,15 @@ left, right = st.columns([1, 2.1], gap="large")
 
 with left:
     st.html('<div class="brand">Orbit</div><div class="sub">Find the followers worth talking to</div>')
-    identity = st.text_area("Who I am", sample_profile["identity"], height=122)
-    goals = st.text_area("What I want", sample_profile["goals"], height=122)
-    offers = st.text_area("What I can offer", sample_profile["offers"], height=122)
+    defaults = state.profile or sample_profile
+    identity = st.text_area("Who I am", defaults["identity"], height=122)
+    goals = st.text_area("What I want", defaults["goals"], height=122)
+    offers = st.text_area("What I can offer", defaults["offers"], height=122)
     clicked = st.button(f"Rank {len(followers)} followers", type="primary", width="stretch")
     if not BACKEND_URL:
         st.caption("Demo: fictional accounts, simulated scores")
+    st.caption(f"Signed in as {state.user['email']}. Your queue and drafts are saved.")
+    st.button("Sign out", type="tertiary", on_click=sign_out)
 
 with right:
     if clicked:

@@ -4,7 +4,7 @@
 
 Reading every new follower's profile takes time. Orbit helps answer three questions: who should I talk to, what could we offer each other, and how do I start? Add your identity, goals, and what you can offer; explore a ranked queue with mutual value, evidence from a bio or post, and an editable first DM.
 
-> **Hackathon demo — no API key required.** All 20 accounts, bios, and posts are fictional. The default scores, reasons, and DMs are hand-authored examples, not live AI output or real X followers. Editing your profile does not recalculate these cached results.
+> **Hackathon demo — sign-in required, no AI API key required.** Accounts and saved queues use Supabase. All 20 accounts, bios, and posts are fictional. The default scores, reasons, and DMs are hand-authored examples, not live AI output or real X followers. Editing your profile does not recalculate these cached results.
 
 ## Quick start: the Streamlit app
 
@@ -20,10 +20,12 @@ cd supabuiderday/frontend
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
+export SUPABASE_URL=https://qgazmgwhanskvkvjbpco.supabase.co
+export SUPABASE_PUBLISHABLE_KEY=sb_publishable_...   # Supabase dashboard → Project Settings → API Keys
 python -m streamlit run app.py
 ```
 
-Open **http://localhost:8501**. Run Streamlit from `frontend/` so its theme and static assets are loaded. Keep `BACKEND_URL` unset for a keyless demo. If you previously configured it, run `unset BACKEND_URL` in that terminal first.
+Open **http://localhost:8501**, then create an account or sign in. Run Streamlit from `frontend/` so its theme and static assets are loaded. Keep `BACKEND_URL` unset for a keyless demo. If you previously configured it, run `unset BACKEND_URL` in that terminal first.
 
 Already cloned the branch? Pull updates only from a clean working tree; do not overwrite your own or Claude's uncommitted changes.
 
@@ -43,7 +45,20 @@ Already cloned the branch? Pull updates only from a clean working tree; do not o
 
 The current Streamlit tab is labelled **Sent**, but it means **copied for manual sending**, not delivered. You still decide whether and where to send the message.
 
-Queue decisions and drafts live in the current Streamlit session. There is no login, database, or durable save; starting a new session or regenerating the queue can reset your work.
+## Accounts and saved queues (Supabase)
+
+Orbit requires sign-in. Supabase Auth handles email + password accounts, and Supabase Postgres stores each user's work:
+
+| Table | Holds |
+| --- | --- |
+| `outreach_runs` | Each ranking: the profile you entered and the full ranked results |
+| `outreach_items` | Your Send / Later / Skip decision and edited draft for each follower in a run |
+
+Every write happens immediately. When you sign in again, Orbit reloads your latest queue with its statuses and drafts. Ranking again starts a new run, and older runs are kept.
+
+Row-level security limits every row to its owner (`auth.uid() = user_id`). The `anon` role has no table access, and the app uses only the publishable key, never a secret key. The schema is in `supabase/migrations/20261210201500_saved_queues.sql`.
+
+You can also set the two variables in `frontend/.streamlit/secrets.toml` instead of the environment. Without them, the app shows a configuration error in place of the sign-in form. For demos, turn off **Confirm email** in Supabase Auth settings; otherwise new accounts must confirm by email before they can sign in.
 
 ## Matching principles
 
@@ -81,7 +96,8 @@ This MVP drafts **first DMs, not cold emails**.
 
 ```text
 frontend/                    Current Streamlit product UI; maintained with Claude
-  app.py                     Profile form and outreach queue
+  app.py                     Sign-in, profile form and outreach queue
+  store.py                   Supabase auth and saved-queue reads/writes
   dm_box.py                  Editable DM and clipboard actions
   orbit_intro.py             Introduction
   data/
@@ -97,6 +113,7 @@ src/
     analysis.test.js         Mocked-provider and HTTP tests
 api.mjs                      /api/demo, /api/config, /api/analyze
 server.mjs                   Node API and optional built React assets
+supabase/migrations/         Saved-queue tables and row-level security
 API_CONTRACT.md               Frontend/backend integration contract
 .env.example                 Optional server configuration
 ```
@@ -201,7 +218,7 @@ npm run build
 - **Historical browser checks:** the earlier React prototype passed queue sorting, evidence, search, clipboard-only Send, Later/Skip/undo, and JSON export checks.
 - **Not verified:** the current Streamlit UI end to end, its latest frontend changes, mobile behavior, and real OpenAI/Claude requests with a valid key.
 
-Those historical React results do not establish the behavior of the current Streamlit frontend. Frontend testing is paused while Claude updates it. There are no pre-commit hooks.
+Those historical React results do not establish the behavior of the current Streamlit frontend. Sign-in, saving and resume were checked with Streamlit AppTest against a stubbed Supabase client. There are no pre-commit hooks.
 
 ## Scope and roadmap
 
@@ -212,4 +229,4 @@ Those historical React results do not establish the behavior of the current Stre
 | Manual queue actions and clipboard copy | Cold-email drafts |
 | Optional one-call LLM analysis | Real-user evaluation and matching-quality measurement |
 
-No login, database, scraping, follower crawling, or automatic outreach. Orbit helps you decide what is worth saying; you decide whether to send it.
+No scraping, follower crawling, or automatic outreach. Orbit helps you decide what is worth saying; you decide whether to send it.
