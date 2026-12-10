@@ -1,5 +1,8 @@
 import { readFile } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
 import { analyzeFollowers, defaultProfile, validateResults } from './src/lib/analysis.js';
+
+if (existsSync('.env')) process.loadEnvFile('.env');
 
 const followers = JSON.parse(await readFile(new URL('./src/mock_profiles.json',import.meta.url),'utf8'));
 const cached = JSON.parse(await readFile(new URL('./src/cached_results.json',import.meta.url),'utf8'));
